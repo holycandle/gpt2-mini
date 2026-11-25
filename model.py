@@ -8,7 +8,7 @@ from layer_norm import LayerNorm
 from transformer import TransformerBlock
 
 
-class DummyGPTModel(nn.Module):
+class GPTModel(nn.Module):
     def __init__(self, cfg):
         super().__init__()
         self.tok_emb = nn.Embedding(cfg["vocab_size"], cfg["emb_dim"])
@@ -32,6 +32,8 @@ class DummyGPTModel(nn.Module):
         x = self.final_norm(x)
         logits = self.out_head(x)
         return logits
+
+
 
 
 
