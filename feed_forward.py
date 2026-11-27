@@ -4,6 +4,7 @@ from torch import nn
 
 class FeedForward(nn.Module):
     def __init__(self, cfg):
+        super().__init__()
         self.layers = nn.Sequential(
             nn.Linear(cfg["emb_dim"], 4 * cfg["emb_dim"]),
             GELU(),
@@ -16,7 +17,7 @@ class FeedForward(nn.Module):
 # GELU
 class GELU(nn.Module):
     def __init__(self):
-        super.__init__()
+        super().__init__()
 
     def forward(self, x):
         return 0.5 * x * (1 + torch.tanh(

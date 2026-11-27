@@ -8,6 +8,18 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
             logits = model(idx_cond)
         logits = logits[:, -1, :] # 只关心最后一步: [batch, vocab_size]
         probas = torch.softmax(logits, dim=-1)
-        idx_next = torch.argmax(probas, dim=-1, keepdim=True)
+        idx_next = torch.argmax(probas, dim=-1, keepdim=True)         # choose a probable token_id from model output
         idx = torch.cat((idx, idx_next), dim=1)
     return idx
+
+# text to token ids
+def text_to_token_ids(text, tokenizer):
+    encoded = tokenizer.encode(text, allowed_special={'<|endoftext|>'})
+    encoded_tensor = torch.tensor(encoded).unsqueeze(0)
+    return encoded_tensor
+
+# token ids to text
+def token_ids_to_text(token_ids, tokenizer):
+    flat = token_ids.squeeze(0)
+    return tokenizer.decode(flat.tolist())
+

@@ -1,7 +1,7 @@
 # the transformer block component of GPT
 from torch import nn
-from torch.nn import MultiheadAttention
 
+from attention import MultiHeadAttention
 from feed_forward import FeedForward
 from layer_norm import LayerNorm
 
@@ -9,18 +9,18 @@ from layer_norm import LayerNorm
 class TransformerBlock(nn.Module):
     def __init__(self, cfg):
         super().__init__()
-        self.att = MultiheadAttention(
+        self.att = MultiHeadAttention(
             d_in=cfg["emb_dim"],
             d_out=cfg["emb_dim"],
             context_length=cfg["context_length"],
             num_heads=cfg["n_heads"],
-            dropout=cfg["drop_rate"],
+            dropout=cfg["drop_rate_attn"],
             qkv_bias=cfg["qkv_bias"]
         )
         self.ff = FeedForward(cfg)
         self.norm1 = LayerNorm(cfg["emb_dim"])
         self.norm2 = LayerNorm(cfg["emb_dim"])
-        self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
+        self.drop_shortcut = nn.Dropout(cfg["drop_rate_shortcut"])
 
     def forward(self, x):
         shortcut = x

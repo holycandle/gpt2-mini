@@ -1,11 +1,19 @@
+import tiktoken
 import torch
 
-from bpe import batch
 from config import GPT_CONFIG_124M
+from generator import generate_text_simple, text_to_token_ids, token_ids_to_text
 from model import GPTModel
 
 torch.manual_seed(123)
 model = GPTModel(GPT_CONFIG_124M)
-logits = model(batch)
-print("Output shape:", logits.shape)
-print(logits)
+tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
+
+start_context = "Every effort moves you"
+token_ids = generate_text_simple(
+    model=model,
+    idx=text_to_token_ids(start_context, tokenizer),
+    max_new_tokens=10,
+    context_size=GPT_CONFIG_124M["context_length"]
+)
+print("Output text:\n", token_ids_to_text(token_ids, tokenizer))
