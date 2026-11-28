@@ -4,8 +4,8 @@ from typing import Any
 import torch
 from torch import nn
 
-from layer_norm import LayerNorm
-from transformer import TransformerBlock
+from model.layer_norm import LayerNorm
+from model.transformer import TransformerBlock
 
 
 class GPTModel(nn.Module):

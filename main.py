@@ -3,7 +3,7 @@ import torch
 
 from config import GPT_CONFIG_124M
 from generator import generate_text_simple, text_to_token_ids, token_ids_to_text
-from model import GPTModel
+from model.model import GPTModel
 
 torch.manual_seed(123)
 model = GPTModel(GPT_CONFIG_124M)

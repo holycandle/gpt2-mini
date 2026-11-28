@@ -2,7 +2,7 @@
 
 GPT_CONFIG_124M = {
     "vocab_size": 50257, # 词表大小
-    "context_length": 1024, # 上下文长度
+    "context_length": 256, # 上下文长度(1024->256 for pretraining practice)
     "emb_dim": 768, # 嵌入维度
     "n_heads": 12, # 多个注意力头
     "n_layers": 12, # Transformer模块的层数

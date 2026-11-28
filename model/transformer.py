@@ -1,9 +1,9 @@
 # the transformer block component of GPT
 from torch import nn
 
-from attention import MultiHeadAttention
-from feed_forward import FeedForward
-from layer_norm import LayerNorm
+from model.attention import MultiHeadAttention
+from model.feed_forward import FeedForward
+from model.layer_norm import LayerNorm
 
 
 class TransformerBlock(nn.Module):
