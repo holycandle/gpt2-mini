@@ -2,7 +2,7 @@ import tiktoken
 import torch
 
 from config import GPT_CONFIG_124M
-from generator import generate_text_simple, text_to_token_ids, token_ids_to_text
+from generator import generate, text_to_token_ids, token_ids_to_text
 from model.model import GPTModel
 
 torch.manual_seed(123)
@@ -10,7 +10,7 @@ model = GPTModel(GPT_CONFIG_124M)
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
 
 start_context = "Every effort moves you"
-token_ids = generate_text_simple(
+token_ids = generate(
     model=model,
     idx=text_to_token_ids(start_context, tokenizer),
     max_new_tokens=10,

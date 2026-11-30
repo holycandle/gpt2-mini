@@ -8,7 +8,7 @@ def train_model_simple(model, train_loader, val_loader,
                        optimizer, device, num_epochs,
                        eval_freq, eval_iter,
                        start_context, tokenizer,
-                       writer):
+                       writer=None):
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen, global_step = 0, -1
 

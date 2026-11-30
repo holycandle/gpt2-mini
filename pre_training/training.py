@@ -4,7 +4,7 @@ from torch.utils.tensorboard import SummaryWriter
 
 from config import GPT_CONFIG_124M
 from data_processing.dataloader import create_dataloader_v1
-from generator import generate_text_simple, text_to_token_ids, token_ids_to_text
+from generator import generate, text_to_token_ids, token_ids_to_text
 from model.model import GPTModel
 from pre_training.train_model import train_model_simple
 

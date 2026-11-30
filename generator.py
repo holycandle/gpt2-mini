@@ -7,7 +7,7 @@ def generate_sample(model, tokenizer, device, start_context):
     context_size = model.pos_emb.weight.shape[0]
     encoded = text_to_token_ids(start_context, tokenizer).to(device)
     with torch.no_grad():
-        token_ids = generate_text_simple(
+        token_ids = generate(
             model=model, idx=encoded,
             max_new_tokens=50, context_size=context_size
         )
@@ -16,14 +16,37 @@ def generate_sample(model, tokenizer, device, start_context):
     return decoded_text
 
 # composition for the GPT model to generate text(idx)
-def generate_text_simple(model, idx, max_new_tokens, context_size):
+def generate(model, idx, max_new_tokens, context_size,
+             temperature=1.0, top_k=None, eos_id=None):
     for _ in range(max_new_tokens):
-        idx_cond = idx[:, -context_size:] # 维护上下文长度
+        idx_cond = idx[:, -context_size:] # maintain the context length
         with torch.no_grad():
             logits = model(idx_cond)
-        logits = logits[:, -1, :] # 只关心最后一步: [batch, vocab_size]
-        probas = torch.softmax(logits, dim=-1)
-        idx_next = torch.argmax(probas, dim=-1, keepdim=True)         # choose a probable token_id from model output
+        # get the last word at context length every batch as [batch, vocab_size]
+        logits = logits[:, -1, :]
+
+        # top_k strategy
+        if top_k is not None:
+            # torch.top+k: returns the k largest elements of the given input tensor along a given dimension
+            # _ := default last dimension
+            top_logits, _ = torch.topk(logits, top_k)
+            min_val = top_logits[:, -1]
+            # mask to desert the logits beyond top K
+            logits = torch.where(
+                logits < min_val,
+                torch.tensor(float('-inf')).to(logits.device),
+                logits
+            )
+
+        # temperature scaling strategy
+        if temperature > 0.0:
+            logits = logits / temperature
+            probs = torch.softmax(logits, dim=-1)
+            idx_next = torch.multinomial(probs, num_samples=1)
+        else: # argmax strategy
+            idx_next = torch.argmax(logits, dim=-1, keepdim=True)         # choose a probable token_id from model output
+        if idx_next == eos_id:
+            break
         idx = torch.cat((idx, idx_next), dim=1)
     return idx
 
