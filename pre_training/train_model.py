@@ -1,13 +1,14 @@
 # The main function for pre_training LLMs
 import torch.nn.functional
 
-from generator import generate_and_print_sample
+from generator import generate_sample
 
 
 def train_model_simple(model, train_loader, val_loader,
                        optimizer, device, num_epochs,
                        eval_freq, eval_iter,
-                       start_context, tokenizer):
+                       start_context, tokenizer,
+                       writer):
     train_losses, val_losses, track_tokens_seen = [], [], []
     tokens_seen, global_step = 0, -1
 
@@ -34,10 +35,21 @@ def train_model_simple(model, train_loader, val_loader,
                 track_tokens_seen.append(tokens_seen)
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                       f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
+                # record loss to tensorboard
+                if writer is not None:
+                    writer.add_scalar("loss/train", train_loss, global_step)
+                    writer.add_scalar("loss/val", val_loss, global_step)
+                    writer.add_scalar("loss/train_by_tokens", train_loss, tokens_seen)  # global_step -> tokens_seen
+                    writer.add_scalar("loss/val_by_tokens", val_loss, tokens_seen)
+                    writer.add_scalar("lr", optimizer.param_groups[0]["lr"], global_step)
 
-        generate_and_print_sample(
+        # generate, print and record a sample every epoch
+        decoded_text = generate_sample(
             model, tokenizer, device, start_context
         )
+        print(decoded_text.replace("\n", " "))  # Compact print format
+        if writer is not None: 
+            writer.add_text("sample", decoded_text, epoch)
     return train_losses, val_losses, track_tokens_seen
 
 # calculate the loss
