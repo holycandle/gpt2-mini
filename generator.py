@@ -38,13 +38,14 @@ def generate(model, idx, max_new_tokens, context_size,
                 logits
             )
 
+        # choose a probable token_id from model output
         # temperature scaling strategy
         if temperature > 0.0:
             logits = logits / temperature
             probs = torch.softmax(logits, dim=-1)
             idx_next = torch.multinomial(probs, num_samples=1)
         else: # argmax strategy
-            idx_next = torch.argmax(logits, dim=-1, keepdim=True)         # choose a probable token_id from model output
+            idx_next = torch.argmax(logits, dim=-1, keepdim=True)
         if idx_next == eos_id:
             break
         idx = torch.cat((idx, idx_next), dim=1)
