@@ -2,7 +2,7 @@ import tiktoken
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
-from config import GPT_CONFIG_124M
+from config import GPT_CONFIG_124M, device
 from data_processing.dataloader import create_dataloader_v1
 from generator import generate, text_to_token_ids, token_ids_to_text
 from model.model import GPTModel
@@ -10,7 +10,6 @@ from pre_training.train_model import train_model_simple
 
 torch.manual_seed(123)
 model = GPTModel(GPT_CONFIG_124M)
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model.to(device)
 # the optimizer
 optimizer = torch.optim.AdamW(model.parameters(), lr=0.0004, weight_decay=0.1)
