@@ -17,9 +17,9 @@ def train_model_simple(model, train_loader, val_loader,
     for epoch in range(num_epochs):
         model.train()
         for input_batch, target_batch in train_loader:
-            # 1. enzero the grad
+            # 1. reset the grad
             optimizer.zero_grad()
-            # 2. forward propation and caculate the loss
+            # 2. forward propagation and calculate the loss
             loss = calc_loss_batch(input_batch, target_batch, model, device)
             # 3. backward propagation
             loss.backward()
@@ -27,7 +27,8 @@ def train_model_simple(model, train_loader, val_loader,
             optimizer.step()
             tokens_seen += input_batch.numel()
             global_step += 1
-            # evaluate the model frequentlys
+
+            # evaluate the model frequently
             if global_step % eval_freq == 0:
                 train_loss, val_loss = evaluate_model(
                     model, train_loader, val_loader, device, eval_iter
@@ -37,6 +38,7 @@ def train_model_simple(model, train_loader, val_loader,
                 track_tokens_seen.append(tokens_seen)
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                       f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
+
                 # record loss to tensorboard
                 if writer is not None:
                     writer.add_scalar("loss/train", train_loss, global_step)

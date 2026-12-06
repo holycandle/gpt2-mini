@@ -1,8 +1,10 @@
+from pathlib import Path
+
 import tiktoken
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
-from config import GPT_CONFIG_124M, device
+from config import GPT_CONFIG_124M, device, LOGS_DIR
 from data_processing.dataloader import create_dataloader_v1
 from generator import generate, text_to_token_ids, token_ids_to_text
 from model.model import GPTModel
@@ -54,7 +56,7 @@ val_loader = create_dataloader_v1(
 )
 
 # tensorboard writer
-writer = SummaryWriter("../logs_train", comment="hegel_text")
+writer = SummaryWriter(LOGS_DIR / "pre_training", comment="hegel_text")
 
 # start training
 num_epochs = 10
