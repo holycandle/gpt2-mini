@@ -11,9 +11,10 @@ from config import gpt_config, device, LOGS_DIR
 from data_processing.spam_dataset import SpamDataset
 from generator import generate_sample
 from model.model import GPTModel
-from post_training.load_gpt_weights import load_weights_into_gpt, params
-from post_training.cal_accuracy_loader import calc_accuracy_loader
-from post_training.train_model import train_classifier_simple
+from post_training.classification_finetuning.cal_accuracy_loader import calc_accuracy_loader
+from post_training.classification_finetuning.train_model import train_classifier_simple
+from post_training.gpt_weights_download import download_and_load_gpt2
+from post_training.load_gpt_weights import load_weights_into_gpt
 
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
 
@@ -71,6 +72,7 @@ assert train_dataset.max_length <= BASE_CONFIG["context_length"], (
 model = GPTModel(BASE_CONFIG)
 
 # load gpt weights
+settings, params = download_and_load_gpt2(model_size="124M", models_dir="../gpt2")
 load_weights_into_gpt(model, params)
 model.eval()
 

@@ -1,8 +1,8 @@
 import torch
 import numpy as np
-from gpt_weights_download import download_and_load_gpt2
+from post_training.gpt_weights_download import download_and_load_gpt2
 
-settings, params = download_and_load_gpt2(model_size="124M", models_dir="gpt2")
+
 
 # check whether the shapes of parameters are the same
 def assign(left, right):

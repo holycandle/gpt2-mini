@@ -1,9 +1,7 @@
-from pathlib import Path
-
 import pandas as pd
 
 from config import DATA_DIR
-from data_processing.classify_data_download import download_and_unzip_spam_data
+from post_training.classification_finetuning.classify_data_download import download_and_unzip_spam_data
 from data_processing.create_balanced_dataset import create_balanced_dataset
 from data_processing.random_split import random_split
 

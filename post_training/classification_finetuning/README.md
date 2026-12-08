@@ -1,0 +1,1 @@
+load the gpt2 weights and fine-tune the model for a classification assignment of check whether the message is spam
