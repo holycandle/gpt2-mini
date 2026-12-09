@@ -1,7 +1,7 @@
 
 import torch
-# generate and print sample context to evaluate the model
-# generate_and_print_sample = text_to_token_ids + generate_text_simple + token ids to text
+# generate sample context to evaluate the model
+# generate_sample = text_to_token_ids + generate_text_simple + token ids to text
 def generate_sample(model, tokenizer, device, start_context):
     model.eval()
     context_size = model.pos_emb.weight.shape[0]

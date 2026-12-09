@@ -19,7 +19,7 @@ from post_training.load_gpt_weights import load_weights_into_gpt
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
 
 # anchor data paths to the project root, independent of the working directory
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
 
 # load the dataset: train, validation and test
@@ -72,7 +72,7 @@ assert train_dataset.max_length <= BASE_CONFIG["context_length"], (
 model = GPTModel(BASE_CONFIG)
 
 # load gpt weights
-settings, params = download_and_load_gpt2(model_size="124M", models_dir="../gpt2")
+settings, params = download_and_load_gpt2(model_size="124M", models_dir=str(ROOT / "gpt2"))
 load_weights_into_gpt(model, params)
 model.eval()
 

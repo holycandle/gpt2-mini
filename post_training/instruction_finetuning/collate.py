@@ -29,12 +29,13 @@ def custom_collate_fn(
             targets[indices[1:]] = ignore_index
 
         if allowed_max_length is not None:
-            inputs_lst.append(inputs)
-            targets_lst.append(targets)
+            inputs = inputs[:allowed_max_length]
+            targets = targets[:allowed_max_length]
+
         inputs_lst.append(inputs)
         targets_lst.append(targets)
     # transform the input sequence to tensor
-    inputs_tensor = torch.stack((inputs_lst).to(device))
+    inputs_tensor = torch.stack(inputs_lst).to(device)
     targets_tensor = torch.stack(targets_lst).to(device)
     return inputs_tensor, targets_tensor
 

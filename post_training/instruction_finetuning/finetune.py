@@ -1,7 +1,12 @@
+import re
+import time
+
 import tiktoken
 import torch
 from torch.utils.data import DataLoader
-from config import DATA_DIR, gpt_config
+from torch.utils.tensorboard import SummaryWriter
+
+from config import DATA_DIR, ROOT, gpt_config, LOGS_DIR, PARAMETERS_DIR
 from data_processing.random_split import random_split
 from generator import generate_sample
 from model.model import GPTModel
@@ -13,6 +18,7 @@ from post_training.instruction_finetuning.instruction_data_download import downl
 from functools import partial
 
 from post_training.instruction_finetuning.instruction_dataset import InstructionDataset
+from pre_training.train_model import train_model_simple
 
 # define the device
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -74,15 +80,37 @@ test_loader = DataLoader(
 CHOOSE_MODEL = "gpt2-medium (355M)"
 BASE_CONFIG = gpt_config(CHOOSE_MODEL)
 model_size = CHOOSE_MODEL.split(" ")[-1].lstrip("(").rstrip(")")
-settings, params = download_and_load_gpt2(model_size=model_size, models_dir="gpt2")
+settings, params = download_and_load_gpt2(model_size=model_size, models_dir=str(ROOT / "gpt2"))
 
 model = GPTModel(BASE_CONFIG)
 load_weights_into_gpt(model, params)
 model.eval()
 
-torch.manual_seed(123)
-input_text = format_input(val_data[0])
-print(input_text)
+# tensorboard writer
+writer = SummaryWriter(LOGS_DIR / "instruction_finetuning", comment="instruction")
 
-generate_sample(model, tokenizer, device, start_context="I love you")
+try:
+    # Instruction finetuning the pretrained LLM
+    start_time = time.time()
+    torch.manual_seed(123)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.00005, weight_decay=0.1)
+    num_epochs = 2    
+    train_losses, val_losses, tokens_seen = train_model_simple(
+        model, train_loader, val_loader, optimizer, device,
+        num_epochs=num_epochs, eval_freq=5, eval_iter=5,
+        start_context=format_input(val_data[0]), tokenizer=tokenizer,
+        writer=writer
+    )
+finally:
+    # save the model parameters
+    PARAMETERS_DIR.mkdir(parents=True, exist_ok=True)
+    file_name = f"{re.sub(r'[ ()]', '', CHOOSE_MODEL) }-sft.pth"
+    torch.save(model.state_dict(), PARAMETERS_DIR / file_name)
+    print(f"Model saved as {file_name}")
+end_time = time.time()
+execution_time_minutes = (end_time - start_time) / 60
+print(f"Training completed in {execution_time_minutes:.2f} minutes.")
 
+
+
+writer.close()
