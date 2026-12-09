@@ -1,0 +1,21 @@
+# Core dependencies for gpt2-mini
+#
+# Local setup:
+#   pip install -r requirements.txt
+#
+# On Colab / Kaggle, torch and tensorflow are preinstalled, so installing
+# the remaining packages is enough:
+#   pip install tiktoken python-dotenv
+#
+# tensorflow is only used to read the GPT-2 TensorFlow checkpoints
+# (post_training/gpt_weights_download.py); torch is used for everything else.
+
+torch>=2.6
+tensorflow>=2.16
+tiktoken>=0.8
+pandas>=2.2
+numpy>=1.26
+requests>=2.31
+tqdm>=4.66
+tensorboard>=2.16
+python-dotenv>=1.0

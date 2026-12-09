@@ -1,0 +1,18 @@
+# secrets
+.env
+.env.*
+!.env.sample
+
+# python / IDE
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+
+# generated artifacts
+# (comments must be on their own line: gitignore does not support trailing comments)
+gpt2/
+*.pth
+logs/
+parameters/
+data/

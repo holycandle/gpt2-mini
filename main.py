@@ -1,6 +1,5 @@
 import tiktoken
 import torch
-from torch.xpu import temperature
 
 from config import BASE_CONFIG
 from generator import generate, text_to_token_ids, token_ids_to_text
