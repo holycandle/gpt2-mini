@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent
 LOGS_DIR = ROOT / "logs"
 DATA_DIR = ROOT / "data"
 PARAMETERS_DIR = ROOT / "parameters"
+ENV_DIR = ROOT / ".env"
 
 # training device
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

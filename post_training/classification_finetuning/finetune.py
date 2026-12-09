@@ -7,7 +7,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
-from config import gpt_config, device, LOGS_DIR
+from config import PARAMETERS_DIR, gpt_config, device, LOGS_DIR
 from data_processing.spam_dataset import SpamDataset
 from generator import generate_sample
 from model.model import GPTModel
@@ -105,23 +105,25 @@ num_epochs = 5
 writer = SummaryWriter(LOGS_DIR / "post_training_classification", comment="spam message")
 
 # fine-tuning
-train_losses, val_losses, train_accs, val_accs, examples_seen = train_classifier_simple(
-    model, train_loader, val_loader, optimizer, device,
-    num_epochs=num_epochs, eval_freq=50, eval_iter=5,
-    tokenizer=tokenizer, writer=writer
-)
+if __name__ == "__main__":
+    train_losses, val_losses, train_accs, val_accs, examples_seen = train_classifier_simple(
+        model, train_loader, val_loader, optimizer, device,
+        num_epochs=num_epochs, eval_freq=50, eval_iter=5,
+        tokenizer=tokenizer, writer=writer
+    )
+    end_time = time.time()
+    execution_time_minutes = (end_time - start_time) / 60
+    print(f"Training completed in {execution_time_minutes:.2f} minutes.")
 
-end_time = time.time()
-execution_time_minutes = (end_time - start_time) / 60
-print(f"Training completed in {execution_time_minutes:.2f} minutes.")
+    # calculate the whole accuracy
+    train_accuracy = calc_accuracy_loader(train_loader, model, device, num_batches=None)
+    val_accuracy = calc_accuracy_loader(val_loader, model, device, num_batches=None)
+    test_accuracy = calc_accuracy_loader(test_loader, model, device, num_batches=None)
+    print(f"Train accuracy: {train_accuracy*100:.2f}%")
+    print(f"Validation accuracy: {val_accuracy*100:.2f}%")
+    print(f"Test accuracy: {test_accuracy*100:.2f}%")
 
-# calculate the whole accuracy
-train_accuracy = calc_accuracy_loader(train_loader, model, device, num_batches=None)
-val_accuracy = calc_accuracy_loader(val_loader, model, device, num_batches=None)
-test_accuracy = calc_accuracy_loader(test_loader, model, device, num_batches=None)
-print(f"Train accuracy: {train_accuracy*100:.2f}%")
-print(f"Validation accuracy: {val_accuracy*100:.2f}%")
-print(f"Test accuracy: {test_accuracy*100:.2f}%")
-torch.save(model.state_dict(), LOGS_DIR / "spam_classifier.pth")
+    # save the model parameters
+    torch.save(model.state_dict(), PARAMETERS_DIR / "spam_classifier.pth")
 
 writer.close()
