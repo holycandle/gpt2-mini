@@ -88,6 +88,7 @@ settings, params = download_and_load_gpt2(model_size=model_size, models_dir=str(
 
 model = GPTModel(BASE_CONFIG)
 load_weights_into_gpt(model, params)
+model.to(device)
 model.eval()
 
 # tensorboard writer

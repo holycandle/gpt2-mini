@@ -13,6 +13,13 @@ import numpy as np
 import tensorflow as tf
 from tqdm import tqdm
 
+# TF is only used to read the checkpoint into NumPy arrays; keep it off the GPU
+# so it does not allocate GPU memory needed by PyTorch
+try:
+    tf.config.set_visible_devices([], "GPU")
+except RuntimeError:
+    pass
+
 
 def download_and_load_gpt2(model_size, models_dir, source=None):
     """Try OpenAI, Hugging Face, then Backblaze, or pass a source to use only that host."""
