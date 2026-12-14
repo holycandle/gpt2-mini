@@ -19,7 +19,7 @@ from post_training.instruction_finetuning.instruction_data_download import downl
 from functools import partial
 
 from post_training.instruction_finetuning.instruction_dataset import InstructionDataset
-from pre_training.train_model import train_model_simple
+from pre_training.train_model import train_model
 
 # define the device
 print("Device:", device)
@@ -100,12 +100,11 @@ if __name__ == "__main__":
         torch.manual_seed(123)
         optimizer = torch.optim.AdamW(model.parameters(), lr=0.00005, weight_decay=0.1)
         num_epochs = 2    
-        train_losses, val_losses, tokens_seen = train_model_simple(
-            model, train_loader, val_loader, optimizer, device,
-            num_epochs=num_epochs, eval_freq=5, eval_iter=5,
-            start_context=format_input(val_data[0]), tokenizer=tokenizer,
-            writer=writer
-        )
+        train_losses, val_losses, tokens_seen, lrs = train_model(model, train_loader, val_loader, optimizer, device,
+                                                            num_epochs=num_epochs, eval_freq=5, eval_iter=5,
+                                                            start_context=format_input(val_data[0]),
+                                                            tokenizer=tokenizer, warmup_steps=10, initial_lr=3e-05,
+                                                            min_lr=1e-6, writer=writer)
     finally:
         # save the model parameters together with the config,
         # so evaluate.py can rebuild the model without knowing CHOOSE_MODEL

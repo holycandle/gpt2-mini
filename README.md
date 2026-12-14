@@ -2,9 +2,6 @@
 
 A from-scratch PyTorch implementation of GPT-2.
 
-The goal is personal learning: implement every component without a high-level
-LLM library, and run small experiments on a single machine.
-
 ## What's included
 
 | Path | Contents |

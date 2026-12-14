@@ -18,4 +18,5 @@ numpy>=1.26
 requests>=2.31
 tqdm>=4.66
 tensorboard>=2.16
+matplotlib>=3.8
 python-dotenv>=1.0
