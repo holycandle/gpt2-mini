@@ -16,3 +16,6 @@ gpt2/
 logs/
 parameters/
 data/
+*.csv
+*.pdf
+/.vscode/settings.json

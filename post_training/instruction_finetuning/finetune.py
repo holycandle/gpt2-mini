@@ -5,9 +5,8 @@ import time
 import tiktoken
 import torch
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 
-from config import DATA_DIR, ROOT, gpt_config, LOGS_DIR, PARAMETERS_DIR, device
+from config import DATA_DIR, ROOT, gpt_config, PARAMETERS_DIR, device
 from data_processing.random_split import random_split
 from generator import generate_sample
 from model.model import GPTModel
@@ -20,6 +19,7 @@ from functools import partial
 
 from post_training.instruction_finetuning.instruction_dataset import InstructionDataset
 from pre_training.train_model import train_model
+from run_utils import start_run
 
 # define the device
 print("Device:", device)
@@ -91,15 +91,32 @@ load_weights_into_gpt(model, params)
 model.to(device)
 model.eval()
 
-# tensorboard writer
-writer = SummaryWriter(LOGS_DIR / "instruction_finetuning", comment="instruction")
 if __name__ == "__main__":
+    # tensorboard writer: one timestamped directory per run, with config.json
+    torch.manual_seed(123)
+    lr = 5e-5
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.1)
+    num_epochs = 2
+    run_name = f"{CHOOSE_MODEL}_bs{batch_size}_lr{lr:g}_epochs{num_epochs}"
+    writer, run_dir = start_run("instruction_finetuning", run_name, config={
+        "model": CHOOSE_MODEL,
+        "model_config": BASE_CONFIG,
+        "dataset": "instruction-data.json (train/val/test = 935/55/110)",
+        "batch_size": batch_size,
+        "num_epochs": num_epochs,
+        "lr": lr,
+        "warmup_steps": 10,
+        "initial_lr": 3e-5,
+        "min_lr": 1e-6,
+        "eval_freq": 5,
+        "eval_iter": 5,
+        "max_length": 1024,
+        "device": str(device),
+    })
+    print(f"TensorBoard run dir: {run_dir}")
     try:
         # Instruction finetuning the pretrained LLM
         start_time = time.time()
-        torch.manual_seed(123)
-        optimizer = torch.optim.AdamW(model.parameters(), lr=0.00005, weight_decay=0.1)
-        num_epochs = 2    
         train_losses, val_losses, tokens_seen, lrs = train_model(model, train_loader, val_loader, optimizer, device,
                                                             num_epochs=num_epochs, eval_freq=5, eval_iter=5,
                                                             start_context=format_input(val_data[0]),
@@ -118,8 +135,7 @@ if __name__ == "__main__":
             "model_name": CHOOSE_MODEL,
         }, PARAMETERS_DIR / file_name)
         print(f"Model saved as {file_name}")
+        writer.close()
     end_time = time.time()
     execution_time_minutes = (end_time - start_time) / 60
     print(f"Training completed in {execution_time_minutes:.2f} minutes.")
-
-    writer.close()

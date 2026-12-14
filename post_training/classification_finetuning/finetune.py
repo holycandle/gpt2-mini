@@ -6,9 +6,8 @@ import torch
 from pathlib import Path
 
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 
-from config import PARAMETERS_DIR, gpt_config, device, LOGS_DIR, DATA_DIR, GPT2_DIR
+from config import PARAMETERS_DIR, gpt_config, device, DATA_DIR, GPT2_DIR
 from data_processing.spam_dataset import SpamDataset
 from generator import generate_sample
 from model.model import GPTModel
@@ -16,6 +15,7 @@ from post_training.classification_finetuning.cal_accuracy_loader import calc_acc
 from post_training.classification_finetuning.train_model import train_classifier_simple
 from post_training.gpt_weights_download import download_and_load_gpt2
 from post_training.load_gpt_weights import load_weights_into_gpt
+from run_utils import start_run
 
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
 
@@ -98,8 +98,22 @@ torch.manual_seed(123)
 optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=0.1)
 num_epochs = 5
 
-# tensorboard writer
-writer = SummaryWriter(LOGS_DIR / "post_training_classification", comment="spam message")
+# tensorboard writer: one timestamped directory per run, with config.json
+run_name = f"{CHOOSE_MODEL}_spam_bs{batch_size}_lr5e-5_epochs{num_epochs}"
+writer, run_dir = start_run("classification", run_name, config={
+    "model": CHOOSE_MODEL,
+    "model_config": BASE_CONFIG,
+    "task": "spam classification",
+    "trainable": "out_head + last transformer block + final_norm",
+    "batch_size": batch_size,
+    "num_epochs": num_epochs,
+    "lr": 5e-5,
+    "weight_decay": 0.1,
+    "eval_freq": 50,
+    "eval_iter": 5,
+    "device": str(device),
+})
+print(f"TensorBoard run dir: {run_dir}")
 
 # fine-tuning
 if __name__ == "__main__":

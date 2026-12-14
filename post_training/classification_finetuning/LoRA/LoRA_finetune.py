@@ -4,9 +4,8 @@ import time
 import tiktoken
 import torch
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 
-from config import DATA_DIR, LOGS_DIR, PARAMETERS_DIR, gpt_config, GPT2_DIR, device
+from config import DATA_DIR, PARAMETERS_DIR, gpt_config, GPT2_DIR, device
 from data_processing.spam_dataset import SpamDataset
 from model.model import GPTModel
 from post_training.classification_finetuning.LoRA.LoRALayer import replace_linear_with_lora
@@ -14,6 +13,7 @@ from post_training.classification_finetuning.cal_accuracy_loader import calc_acc
 from post_training.classification_finetuning.train_model import train_classifier_simple
 from post_training.gpt_weights_download import download_and_load_gpt2
 from post_training.load_gpt_weights import load_weights_into_gpt
+from run_utils import start_run
 
 # bpe tokenizer
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
@@ -94,7 +94,8 @@ total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 print(f"Total trainable parameters after: {total_params:,}")
 
 # apply LinearWithLoRA Layer
-replace_linear_with_lora(model, rank=16, alpha=16)
+rank, alpha = 16, 16
+replace_linear_with_lora(model, rank=rank, alpha=alpha)
 total_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 print(f"Total trainable LoRA parameters: {total_params:,}")
 model.to(device)
@@ -112,7 +113,30 @@ torch.manual_seed(123)
 optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=0.1)
 
 num_epochs = 5
-writer = SummaryWriter(LOGS_DIR / "lora_classification", comment="lora")
+# tensorboard writer: one timestamped directory per run, with config.json
+run_name = (f"{CHOOSE_MODEL}_lora-r{rank}-a{alpha}_spam_bs{batch_size}"
+            f"_lr5e-5_epochs{num_epochs}")
+writer, run_dir = start_run("lora_classification", run_name, config={
+    "model": CHOOSE_MODEL,
+    "model_config": BASE_CONFIG,
+    "task": "spam classification (LoRA)",
+    "lora_rank": rank,
+    "lora_alpha": alpha,
+    "lora_scaling": alpha,   # older-book style: alpha * (xAB), not alpha/rank
+    "trainable_lora_params": total_params,
+    "batch_size": batch_size,
+    "num_epochs": num_epochs,
+    "lr": 5e-5,
+    "weight_decay": 0.1,
+    "eval_freq": 50,
+    "eval_iter": 5,
+    "baseline_train_acc": train_accuracy,
+    "baseline_val_acc": val_accuracy,
+    "device": str(device),
+})
+print(f"TensorBoard run dir: {run_dir}")
+writer.add_scalar("accuracy/baseline_train", train_accuracy, 0)
+writer.add_scalar("accuracy/baseline_val", val_accuracy, 0)
 try:
     train_losses, val_losses, train_accs, val_accs, examples_seen = train_classifier_simple(
         model, train_loader, val_loader, optimizer, device,
@@ -141,7 +165,7 @@ finally:
                   if ".lora." in k}
     PARAMETERS_DIR.mkdir(parents=True, exist_ok=True)
     lora_path = PARAMETERS_DIR / "lora_spam_classifier.pth"
-    torch.save({"lora_state_dict": lora_state, "rank": 16, "alpha": 16}, lora_path)
+    torch.save({"lora_state_dict": lora_state, "rank": rank, "alpha": alpha}, lora_path)
     print(f"Saved {len(lora_state)} LoRA tensors to {lora_path.name}")
     writer.close()
 
