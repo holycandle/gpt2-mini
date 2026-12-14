@@ -1,11 +1,11 @@
 # Finetuning the model to classify spam
-from post_training.cal_accuracy_loader import calc_accuracy_loader
-from post_training.calc_loss import calc_loss_batch
-from post_training.evaluate_model import evaluate_model
+from post_training.classification_finetuning.cal_accuracy_loader import calc_accuracy_loader
+from post_training.classification_finetuning.calc_loss import calc_loss_batch
+from post_training.classification_finetuning.evaluate_model import evaluate_model
 
 
 def train_classifier_simple(model, train_loader, val_loader, optimizer, device,
-num_epochs, eval_freq, eval_iter, tokenizer, writer):
+num_epochs, eval_freq, eval_iter, tokenizer, writer=None):
     # Initialize lists to track losses and examples seen
     train_losses, val_losses, train_accs, val_accs = [], [], [], []
     examples_seen, global_step = 0, -1

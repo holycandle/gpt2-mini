@@ -1,3 +1,4 @@
+# the main process of finetuning for spam message classification task
 import time
 
 import tiktoken
@@ -7,7 +8,7 @@ from pathlib import Path
 from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 
-from config import PARAMETERS_DIR, gpt_config, device, LOGS_DIR
+from config import PARAMETERS_DIR, gpt_config, device, LOGS_DIR, DATA_DIR, GPT2_DIR
 from data_processing.spam_dataset import SpamDataset
 from generator import generate_sample
 from model.model import GPTModel
@@ -17,10 +18,6 @@ from post_training.gpt_weights_download import download_and_load_gpt2
 from post_training.load_gpt_weights import load_weights_into_gpt
 
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
-
-# anchor data paths to the project root, independent of the working directory
-ROOT = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT / "data"
 
 # load the dataset: train, validation and test
 num_workers = 0
@@ -72,7 +69,7 @@ assert train_dataset.max_length <= BASE_CONFIG["context_length"], (
 model = GPTModel(BASE_CONFIG)
 
 # load gpt weights
-settings, params = download_and_load_gpt2(model_size="124M", models_dir=str(ROOT / "gpt2"))
+settings, params = download_and_load_gpt2(model_size="124M", models_dir=str(GPT2_DIR))
 load_weights_into_gpt(model, params)
 model.eval()
 

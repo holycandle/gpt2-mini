@@ -104,7 +104,9 @@ if __name__ == "__main__":
                                                             num_epochs=num_epochs, eval_freq=5, eval_iter=5,
                                                             start_context=format_input(val_data[0]),
                                                             tokenizer=tokenizer, warmup_steps=10, initial_lr=3e-05,
-                                                            min_lr=1e-6, writer=writer)
+                                                            min_lr=1e-6, writer=writer,
+                                                            best_checkpoint="gpt2-medium355M-sft_best.pth",
+                                                            final_checkpoint=None)
     finally:
         # save the model parameters together with the config,
         # so evaluate.py can rebuild the model without knowing CHOOSE_MODEL

@@ -10,9 +10,12 @@ from pre_training.evaluate_model import evaluate_model
 
 
 def train_model(model, train_loader, val_loader, optimizer, device, num_epochs, eval_freq, eval_iter, start_context,
-                tokenizer, warmup_steps, initial_lr, min_lr, writer=None):
+                tokenizer, warmup_steps, initial_lr, min_lr, writer=None,
+                best_checkpoint="gpt2_mini_pretraining_best.pth",
+                final_checkpoint="gpt2_mini_model_and_optimizer_pretraining.pth"):
     train_losses, val_losses, track_tokens_seen, track_lrs = [], [], [], []
     tokens_seen, global_step = 0, -1
+    best_val_loss, best_step = float("inf"), -1
 
     # learning rate
     peak_lr = optimizer.param_groups[0]["lr"]
@@ -61,6 +64,23 @@ def train_model(model, train_loader, val_loader, optimizer, device, num_epochs, 
                 print(f"Ep {epoch+1} (Step {global_step:06d}): "
                       f"Train loss {train_loss:.3f}, Val loss {val_loss:.3f}")
 
+                # keep the best-generalizing weights, not just the last epoch's
+                if val_loss < best_val_loss:
+                    best_val_loss, best_step = val_loss, global_step
+                    if best_checkpoint is not None:
+                        best_path = save_parameters(
+                            model, optimizer,
+                            filename=best_checkpoint,
+                            include_optimizer=False,
+                            extra={
+                                "step": global_step,
+                                "val_loss": val_loss,
+                                "tokens_seen": tokens_seen,
+                            },
+                        )
+                        print(f"  ↳ new best val loss {val_loss:.3f} at step "
+                              f"{global_step}, saved {best_path.name}")
+
                 # record loss to tensorboard
                 if writer is not None:
                     writer.add_scalar("loss/train", train_loss, global_step)
@@ -74,7 +94,8 @@ def train_model(model, train_loader, val_loader, optimizer, device, num_epochs, 
             model, tokenizer, device, start_context
         )
         print(decoded_text.replace("\n", " "))  # Compact print format
-        if writer is not None: 
+        if writer is not None:
             writer.add_text("sample", decoded_text, epoch)
-    save_parameters(model, optimizer)
+    if final_checkpoint is not None:
+        save_parameters(model, optimizer, filename=final_checkpoint)
     return train_losses, val_losses, track_tokens_seen, track_lrs
