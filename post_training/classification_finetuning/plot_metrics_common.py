@@ -1,14 +1,11 @@
-"""Plot classification / LoRA fine-tuning metrics from TensorBoard event files.
+"""Shared plotting code for classification fine-tuning metrics.
 
-Usage:
-    python -m post_training.classification_finetuning.plot_metrics \
-        --logdir logs/lora_classification \
-        --outdir figures/lora_classification
-
-Produces PNG (300 dpi), PDF (vector) and one CSV per scalar tag.
+Used by:
+    plot_metrics_classification.py  (regular head/last-block fine-tuning)
+    plot_metrics_lora.py            (LoRA fine-tuning)
 """
-import argparse
 import csv
+import json
 from pathlib import Path
 
 import matplotlib
@@ -17,7 +14,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
-from config import LOGS_DIR, ROOT
+from config import ROOT
 from run_utils import resolve_run_dir
 
 SCALAR_TAGS = [
@@ -25,6 +22,7 @@ SCALAR_TAGS = [
     "loss/train_by_examples", "loss/val_by_examples",
     "lr",
     "accuracy/train", "accuracy/val",
+    "accuracy/baseline_train", "accuracy/baseline_val",
 ]
 
 
@@ -61,7 +59,19 @@ def _ema(values, weight):
     return smoothed
 
 
-def plot_metrics(log_dir, out_dir=None, smooth=0.0):
+def _run_config(run_dir):
+    path = Path(run_dir) / "config.json"
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8")).get("config", {})
+        except Exception:
+            return {}
+    return {}
+
+
+def plot_metrics(log_dir, out_dir=None, smooth=0.0,
+                 show_baseline=False, method_label=None,
+                 filename_prefix="classification_curves"):
     log_dir = resolve_run_dir(log_dir)
     data = load_scalars(log_dir)
     if not data:
@@ -71,6 +81,13 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
         out_dir = ROOT / "figures" / log_dir.parent.name / log_dir.name
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if method_label is None:
+        cfg = _run_config(log_dir)
+        if "lora_rank" in cfg:
+            method_label = f"LoRA (r={cfg['lora_rank']}, α={cfg['lora_alpha']})"
+        elif "trainable" in cfg:
+            method_label = "head + last block"
 
     plt.rcParams.update({
         "font.size": 11,
@@ -88,8 +105,8 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
         "val": dict(color="tab:red", linestyle="--"),
     }
 
-    fig, axes = plt.subplots(2, 2, figsize=(11, 7))
-    ax_loss, ax_acc, ax_gap, ax_lr = axes.flat
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6))
+    ax_loss, ax_acc, ax_gap = axes
 
     # --- loss vs step ---------------------------------------------------
     for label in ("train", "val"):
@@ -109,7 +126,8 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
         best_idx = min(range(len(val_values)), key=val_values.__getitem__)
         best_step, best_val = val_steps[best_idx], val_values[best_idx]
         ax_loss.axvline(best_step, color="gray", ls=":", lw=1)
-        ax_loss.axvspan(best_step, val_steps[-1], color="tab:red", alpha=0.05)
+        if len(val_steps) > 1:
+            ax_loss.axvspan(best_step, val_steps[-1], color="tab:red", alpha=0.05)
         # keep the label inside the axes when the best point is the last one
         if best_idx == len(val_values) - 1:
             xytext, ha = (-14, 32), "right"
@@ -129,25 +147,41 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
     ax_loss.legend(loc="upper right")
 
     # --- accuracy per epoch ---------------------------------------------
+    acc_steps_all = []
     for label in ("train", "val"):
+        epochs, values = [], []
+        if show_baseline:
+            btag = f"accuracy/baseline_{label}"
+            if btag in data:
+                s, v = data[btag]
+                epochs += s
+                values += v
         tag = f"accuracy/{label}"
-        if tag not in data:
+        if tag in data:
+            s, v = data[tag]
+            epochs += s
+            values += v
+        if not epochs:
             continue
-        epochs, values = data[tag]
+        acc_steps_all += epochs
         ax_acc.plot(epochs, values, marker="o", ms=5, lw=1.8,
                     label=label, **styles[label])
         ax_acc.annotate(f"{values[-1]*100:.1f}%",
                         xy=(epochs[-1], values[-1]),
                         xytext=(-8, 8), textcoords="offset points", ha="right",
                         fontsize=9, color=styles[label]["color"])
-    ax_acc.set_title("Accuracy per epoch")
+    title = "Accuracy per epoch"
+    if method_label:
+        title = f"Accuracy per epoch — {method_label}"
+    ax_acc.set_title(title)
     ax_acc.set_xlabel("epoch")
     ax_acc.set_ylabel("accuracy")
     ax_acc.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y*100:.0f}%"))
-    if "accuracy/train" in data:
-        epochs = data["accuracy/train"][0]
-        ax_acc.set_xticks(sorted(set(epochs)))
-        ax_acc.set_xlim(epochs[0] - 0.3, epochs[-1] + 0.3)
+    if acc_steps_all:
+        uniq = sorted(set(acc_steps_all))
+        ax_acc.set_xticks(uniq)
+        ax_acc.set_xlim(uniq[0] - 0.3, uniq[-1] + 0.3)
+        ax_acc.margins(y=0.15)   # headroom for the final-value labels
     ax_acc.legend(loc="lower right")
     ax_acc.grid(alpha=0.3)
 
@@ -158,8 +192,10 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
         common = sorted(set(train_map) & set(val_map))
         gap = [val_map[s] - train_map[s] for s in common]
 
-        ax_gap.plot(common, gap, color="tab:purple", lw=1.8)
-        ax_gap.fill_between(common, 0, gap, color="tab:purple", alpha=0.12)
+        ax_gap.plot(common, gap, color="tab:purple", lw=1.8,
+                    marker="o" if len(common) == 1 else None, ms=5)
+        if len(common) > 1:
+            ax_gap.fill_between(common, 0, gap, color="tab:purple", alpha=0.12)
         ax_gap.axhline(0, color="gray", lw=0.8)
         ax_gap.set_title("Generalization gap (val - train)")
         ax_gap.set_xlabel("step")
@@ -167,12 +203,16 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
         ax_gap.grid(alpha=0.3)
 
         max_idx = max(range(len(gap)), key=gap.__getitem__)
+        if max_idx == 0:
+            xytext, ha = (10, -18), "left"
+        else:
+            xytext, ha = (-10, -18), "right"
         ax_gap.annotate(
             f"max {gap[max_idx]:.3f} @ step {common[max_idx]}",
             xy=(common[max_idx], gap[max_idx]),
-            xytext=(-10, -18),
+            xytext=xytext,
             textcoords="offset points",
-            ha="right",
+            ha=ha,
             fontsize=9,
             color="dimgray",
             bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.8),
@@ -186,48 +226,12 @@ def plot_metrics(log_dir, out_dir=None, smooth=0.0):
     else:
         ax_gap.axis("off")
 
-    # --- learning rate ---------------------------------------------------
-    if "lr" in data:
-        steps, values = data["lr"]
-        ax_lr.plot(steps, values, color="tab:orange", lw=1.8)
-        if max(values) - min(values) < 1e-12:
-            ax_lr.text(0.5, 0.5, f"constant {values[0]:.1e}\n(no scheduler)",
-                       transform=ax_lr.transAxes, ha="center", va="center",
-                       color="dimgray")
-            ax_lr.set_ylim(values[0] * 0.7, values[0] * 1.3)
-        ax_lr.set_title("Learning rate")
-        ax_lr.set_xlabel("step")
-        ax_lr.set_ylabel("learning rate")
-        ax_lr.grid(alpha=0.3)
-    else:
-        ax_lr.axis("off")
-
     fig.tight_layout()
-    png_path = out_dir / "classification_curves.png"
-    pdf_path = out_dir / "classification_curves.pdf"
+    png_path = out_dir / f"{filename_prefix}.png"
+    pdf_path = out_dir / f"{filename_prefix}.pdf"
     fig.savefig(png_path, dpi=300, bbox_inches="tight")
     fig.savefig(pdf_path, bbox_inches="tight")
     plt.close(fig)
 
     export_csv(data, out_dir)
     return png_path, pdf_path
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--logdir", type=Path, default=LOGS_DIR / "lora_classification",
-                        help="run dir, or a category dir (the latest run is used)")
-    parser.add_argument("--outdir", type=Path, default=None,
-                        help="default: figures/<category>/<run_name>/")
-    parser.add_argument("--smooth", type=float, default=0.0,
-                        help="EMA smoothing weight in [0, 1); 0 keeps raw curves")
-    args = parser.parse_args()
-
-    png_path, pdf_path = plot_metrics(args.logdir, args.outdir, args.smooth)
-    print(f"Saved {png_path}")
-    print(f"Saved {pdf_path}")
-    print(f"CSV files are in {png_path.parent}")
-
-
-if __name__ == "__main__":
-    main()

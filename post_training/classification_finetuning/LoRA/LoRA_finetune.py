@@ -18,7 +18,7 @@ from run_utils import start_run
 # bpe tokenizer
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
 
-# load datasets: train, validation and test
+# load datasets: train, validation and test (run classify_data_processing.py to prepare the data)
 num_workers = 0
 batch_size = 8
 torch.manual_seed(123)

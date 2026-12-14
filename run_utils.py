@@ -79,7 +79,8 @@ def resolve_run_dir(path):
     if has_events(path):
         return path
 
-    runs = [d for d in path.iterdir() if d.is_dir() and has_events(d)]
+    runs = [d for d in path.iterdir()
+            if d.is_dir() and "incomplete" not in d.name and has_events(d)]
     if not runs:
         raise FileNotFoundError(f"No TensorBoard events found under {path}")
     return sorted(runs, key=lambda d: d.name)[-1]

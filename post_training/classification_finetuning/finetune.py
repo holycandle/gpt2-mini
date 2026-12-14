@@ -3,13 +3,11 @@ import time
 
 import tiktoken
 import torch
-from pathlib import Path
 
 from torch.utils.data import DataLoader
 
 from config import PARAMETERS_DIR, gpt_config, device, DATA_DIR, GPT2_DIR
 from data_processing.spam_dataset import SpamDataset
-from generator import generate_sample
 from model.model import GPTModel
 from post_training.classification_finetuning.cal_accuracy_loader import calc_accuracy_loader
 from post_training.classification_finetuning.train_model import train_classifier_simple
@@ -19,7 +17,7 @@ from run_utils import start_run
 
 tokenizer = tiktoken.get_encoding("gpt2") # the bpe tokenizer
 
-# load the dataset: train, validation and test
+# load the dataset: train, validation and test (run classify_data_processing.py to prepare the data)
 num_workers = 0
 batch_size = 8
 torch.manual_seed(123)
