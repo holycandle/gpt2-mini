@@ -1,7 +1,7 @@
 # evaluate using the classification loss (last-token logits)
 import torch
 
-from post_training.calc_loss import calc_loss_loader
+from post_training.classification_finetuning.calc_loss import calc_loss_loader
 
 
 def evaluate_model(model, train_loader, val_loader, device, eval_iter):
