@@ -10,6 +10,7 @@ class LoRALayer(torch.nn.Module):
         self.A = torch.nn.Parameter(torch.empty(in_dim, rank))
         torch.nn.init.kaiming_uniform_(self.A, a=math.sqrt(5))
         self.B = torch.nn.Parameter(torch.zeros(rank, out_dim))
+        self.rank = rank
         self.alpha = alpha
 
     def forward(self, x):
